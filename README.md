@@ -7,12 +7,12 @@ Copy files in Finder and paste their **Linux paths** into a remote shell or Code
 | What you want | On your Mac | On the Linux server |
 | --- | --- | --- |
 | Send files or folders | Select them in Finder and press **⌘C** | Press **⌘⌥V** in Ghostty with tmux, or use **tmux prefix → v** |
-| Send a screenshot | Copy a screenshot to the clipboard, for example with **⌃⇧⌘4** | Use the same shortcut to insert the path to a PNG |
+| Send a screenshot | Copy a screenshot to the clipboard, for example with **⌃⇧⌘4** | Use the same shortcut. Codex can turn the PNG path into an image attachment. |
 | Bring a file back | In Finder, open the destination and press **⌘V** after the command completes | Run `mac-copy ./report.pdf` |
 | Put an image in a Mac app | Paste into an image editor with **⌘V** | Run `mac-copy --image ./plot.png` |
 | Work with text | Normal **⌘V** stays available | Run `git status --short \| mac-copy` to copy output, or `mac-paste` to read text |
 
-A shortcut inserts shell-quoted paths at the cursor. You can edit the command or prompt before pressing Enter. In Codex, you can start with `Review these files ` and then paste. Check that your session has permission to read the transferred paths.
+A shortcut inserts shell-quoted paths at the cursor. You can edit the command or prompt before pressing Enter. In Codex, type `Review these files`, add a space and paste. A single screenshot can appear as `[Image #1]` directly in the unsent draft. Check that your session has permission to read the transferred paths.
 
 ## Install
 
@@ -81,7 +81,7 @@ Ghostty ⌘⌥V  →  tmux on Linux  →  mac-paste  →  ssh mac  →  AppKit
 Linux files  →  mac-copy  →  ssh mac  →  Mac copies  →  Finder clipboard
 ```
 
-Each operation opens one SSH session. The Mac reader checks for file URLs first, then PNG or TIFF image data, then text. Files stream in chunks with per-file SHA-256 verification. A received folder keeps its directory structure, including hidden files and empty directories. File modes, extended attributes, Finder tags and ACLs are not copied.
+Each operation opens one SSH session. The Mac reader checks for file URLs first, then PNG or TIFF image data, then text. Files stream in chunks with per-file SHA-256 verification. A received folder keeps its directory structure, including hidden files and empty directories. After writing to the Mac, a separate process checks that the clipboard still holds the same data. The command fails if another copy supersedes it during verification. File modes, extended attributes, Finder tags and ACLs are not copied.
 
 The optional Ghostty binding emits `CSI 99001~`. The tmux binding maps this to `User238` and runs the same action as prefix **v**. The shortcut applies in Ghostty, so use it in a pane with the matching tmux configuration. The client checks the target pane and foreground program before pasting, uses a temporary named tmux buffer and never sends Enter. Use normal **⌘V** for multiline text, tabs or other control characters.
 

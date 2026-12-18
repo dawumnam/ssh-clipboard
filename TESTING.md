@@ -33,7 +33,7 @@ Compare the source and returned directories with `diff -r`. In Finder, press **�
 
 1. In Finder, select two files with spaces and non-ASCII characters in their names. Press **⌘C**.
 2. In a remote draft, press **⌘⌥V**. Check that both paths are local to the server and the draft remains editable.
-3. Copy a screenshot to the Mac clipboard. Press the tmux prefix, then **v**. Verify the PNG in the received path.
+3. Copy a screenshot to the Mac clipboard. Press the tmux prefix, then **v**. Verify the PNG in the received path or look for an image attachment in a Codex draft.
 4. Run `mac-copy --image PATH.png` with that file. Paste it into an image editor on the Mac.
 5. Run `printf 'one\ntwo\n' | mac-copy`, then `mac-paste`. Check that both lines survive.
 6. Reinstall twice. Confirm only one managed block in each config. Run the uninstaller and compare both configs with their pre-installation contents.

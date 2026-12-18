@@ -37,12 +37,18 @@ if (home/'delay').exists():
     time.sleep(.65)
 if sys.argv[1]=='check':
     print("ssh-clipboard/1")
-elif sys.argv[1]=='read':
+elif sys.argv[1] in ('read','verify'):
+    if sys.argv[1]=='verify':
+        assert sys.stdin.buffer.read()==b'1234'
+        if (home/'lost-write').exists():
+            sys.stdout.buffer.write(b'text\\nchanged')
+            sys.exit(0)
     if not board.exists():
         sys.exit('clipboard: Copy something first.')
     sys.stdout.buffer.write(board.read_bytes())
 else:
     board.write_bytes(sys.argv[1].encode()+b'\\n'+sys.stdin.buffer.read())
+    sys.stdout.write('1234')
 """
 
 

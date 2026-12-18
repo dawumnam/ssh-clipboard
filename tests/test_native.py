@@ -63,6 +63,14 @@ class PasteboardTests(unittest.TestCase):
         self.assertTrue(output.startswith(b"files\n"))
         self.assertEqual(json.loads(output[6:]), selected)
 
+    def test_generation_is_verified_after_writer_exits(self):
+        revision = self.call("text", b"original").stdout
+        self.assertTrue(revision.isdigit())
+        self.assertEqual(self.call("verify", revision).stdout, b"text\noriginal")
+        self.call("text", b"new")
+        self.assertNotEqual(self.call("verify", revision, check=False).returncode, 0)
+        self.assertEqual(self.call("read").stdout, b"text\nnew")
+
     def test_png(self):
         self.call("png", PNG)
         self.assertEqual(self.call("read").stdout, b"png\n" + PNG)

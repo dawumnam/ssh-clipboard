@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -80,6 +81,25 @@ def native(operation, data=b""):
     return result.stdout
 
 
+def write_and_verify(item):
+    """After the writer exits, confirm the same clipboard generation on the Mac."""
+    paths = [str(p) for p in item.paths]
+    data = json.dumps(paths).encode() if paths else item.data
+    generation = native(item.kind, data)
+    if not generation.isdigit():
+        raise ClipError("Missing Mac clipboard generation. Check the installation.")
+    kind, sep, result = native("verify", generation).partition(b"\n")
+    if sep and kind == item.kind.encode():
+        if item.kind == "files":
+            # Finder and APFS may decompose Unicode file names.
+            actual = [unicodedata.normalize("NFC", p) for p in json.loads(result)]
+            if actual == [unicodedata.normalize("NFC", p) for p in paths]:
+                return
+        elif result == data:
+            return
+    raise ClipError("Could not confirm the Mac clipboard contents.")
+
+
 def serve(operation):
     if operation == "check":
         if native("check") != b"ssh-clipboard/1\n":
@@ -101,10 +121,7 @@ def serve(operation):
     elif operation == "write":
         item = wire.receive(sys.stdin.buffer)
         try:
-            if item.kind == "files":
-                native("files", json.dumps([str(p) for p in item.paths]).encode())
-            else:
-                native(item.kind, item.data)
+            write_and_verify(item)
         except BaseException:
             item.discard()
             raise

@@ -11,6 +11,13 @@ class CommandTests(ClientCase):
         self.assertFalse(self.board.exists())
         self.assertEqual(len(self.requests.read_text().splitlines()), 1)
 
+    def test_rejected_when_clipboard_readback_differs(self):
+        (self.home / "lost-write").touch()
+        p = self.run_command("mac-copy", data=b"before", check=False)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn(b"confirm", p.stderr)
+        self.assertEqual(len(self.requests.read_text().splitlines()), 1)
+
     def test_text_exact_round_trip(self):
         data = "A string\nwith multiple lines 😀\n".encode()
         self.run_command("mac-copy", data=data)

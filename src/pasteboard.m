@@ -99,6 +99,14 @@ static int writeClipboard(NSPasteboard *pb, NSString *kind) {
     // Validate all objects before changing the previous clipboard.
     [pb clearContents];
     if (![pb writeObjects:objects]) return fail("Could not set the Mac clipboard.");
+
+    // The general pasteboard can acknowledge a write before it consumes the
+    // owner's data. Let AppKit service requests before this short-lived process
+    // exits, then give the separate verifier the exact generation it owns.
+    NSInteger version = pb.changeCount;
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.15]];
+    if (pb.changeCount != version) return fail("Clipboard changed during copy.");
+    printf("%ld", (long)version);
     return 0;
 }
 
@@ -124,6 +132,14 @@ int main(int argc, const char *argv[]) {
 #endif
             if (!pb) return fail("No pasteboard. Log in to the Mac desktop.");
             if (!strcmp(argv[1], "read")) return readClipboard(pb);
+            if (!strcmp(argv[1], "verify")) {
+                NSData *request = [NSFileHandle.fileHandleWithStandardInput readDataToEndOfFile];
+                NSString *version = [[NSString alloc] initWithData:request encoding:NSUTF8StringEncoding];
+                if (![version isEqualToString:[@(pb.changeCount) stringValue]]) {
+                    return fail("Clipboard changed after copy.");
+                }
+                return readClipboard(pb);
+            }
             return writeClipboard(pb, [NSString stringWithUTF8String:argv[1]]);
         } @catch (NSException *exception) {
             return fail("macOS could not access the clipboard.");

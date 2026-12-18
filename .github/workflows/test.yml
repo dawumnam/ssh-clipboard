@@ -2,6 +2,7 @@ name: Tests
 
 on:
   push:
+    branches: ["**"]
   pull_request:
 
 permissions:
@@ -40,7 +41,8 @@ jobs:
           ruff format --check .
   macos:
     name: macOS / AppKit
-    runs-on: macos-15
+    # Validate the native adapter on Intel alongside development on Apple Silicon.
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,0 +1,54 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux / Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check tmux availability
+        run: |
+          if ! command -v tmux; then
+            sudo apt-get update
+            sudo apt-get install -y tmux
+          fi
+          tmux -V
+      - name: Test transport, CLI, installer and attached tmux
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Check formatting and lint
+        if: matrix.python == '3.14'
+        run: |
+          python3 -m pip install 'ruff==0.17.8'
+          ruff check .
+          ruff format --check .
+  macos:
+    name: macOS / AppKit
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile the Mac helper with warnings as errors
+        run: |
+          /usr/bin/clang -Wall -Wextra -Werror -fobjc-arc -O2 -framework AppKit src/pasteboard.m -o "$RUNNER_TEMP/pasteboard"
+          "$RUNNER_TEMP/pasteboard" check
+      - name: Test in a private pasteboard
+        run: /usr/bin/python3 -B -m unittest discover -s tests -v
